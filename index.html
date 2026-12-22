@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polite Message Checker</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:720px;margin:40px auto;padding:0 16px;line-height:1.55;color:#1c2430}
+textarea{width:100%;min-height:130px;padding:12px;font:inherit;box-sizing:border-box}
+button{padding:10px 18px;font:inherit;cursor:pointer;margin-top:10px}
+#result{margin-top:20px;padding:16px;background:#f3f5f8;border-radius:10px;display:none}
+.score{font-size:2rem;font-weight:700}
+</style>
+</head>
+<body>
+<h1>Polite Message Checker</h1>
+<p>Paste a message you are about to send. This small tool checks it in your browser for common signs of a harsh tone, like all caps, demanding words, and missing thanks. Nothing is uploaded.</p>
+<textarea id="msg" placeholder="Example: Send me the file right now."></textarea>
+<br>
+<button id="check">Check my message</button>
+<div id="result" aria-live="polite"></div>
+<script>
+const demanding = ["right now","immediately","hurry up","you must","do it now","asap","why haven't you","why havent you"];
+const rude = ["stupid","idiot","useless","shut up","whatever","nonsense"];
+const kind = ["please","thank you","thanks","sorry","appreciate","when you can","no rush","hope you are well","hope you're well"];
+document.getElementById("check").addEventListener("click", () => {
+  const text = document.getElementById("msg").value.trim();
+  const box = document.getElementById("result");
+  box.style.display = "block";
+  if (!text) { box.textContent = "Paste a message first."; return; }
+  const lower = text.toLowerCase();
+  let score = 70;
+  const tips = [];
+  const letters = text.replace(/[^A-Za-z]/g, "");
+  const caps = letters.replace(/[^A-Z]/g, "").length;
+  if (letters.length > 12 && caps / letters.length > 0.6) { score -= 25; tips.push("Most of the message is in capital letters, which reads like shouting. Try normal case."); }
+  demanding.forEach(w => { if (lower.includes(w)) { score -= 10; tips.push('"' + w + '" sounds like an order. A softer phrase like "when you get a chance" works better.'); } });
+  rude.forEach(w => { if (lower.includes(w)) { score -= 20; tips.push('"' + w + '" will likely hurt the other person. Say what you need without a label.'); } });
+  if ((text.match(/!/g) || []).length >= 3) { score -= 10; tips.push("Several exclamation marks can feel aggressive. One is enough, or none."); }
+  let kindFound = 0;
+  kind.forEach(w => { if (lower.includes(w)) { kindFound++; score += 6; } });
+  if (!kindFound) tips.push('No softener found. Adding "please" or "thank you" changes how the same request feels.');
+  if (!/[.!?]$/.test(text) && text.length > 40) tips.push("Ending with a full stop makes a longer message feel finished and calm.");
+  score = Math.max(0, Math.min(100, score));
+  const label = score >= 80 ? "Warm and clear" : score >= 60 ? "Mostly fine" : score >= 40 ? "A bit harsh" : "Likely to upset the reader";
+  box.innerHTML = '<div class="score">' + score + ' / 100</div><p><strong>' + label + '.</strong></p>' +
+    (tips.length ? "<ul>" + tips.map(t => "<li>" + t + "</li>").join("") + "</ul>" : "<p>No common tone problems found. Read it once more as the other person before you send it.</p>");
+});
+</script>
+</body>
+</html>
